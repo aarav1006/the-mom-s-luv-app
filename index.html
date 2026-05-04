@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mom's Luv Baby Food</title>
+
+<style>
+body{margin:0;font-family:'Segoe UI';
+background:linear-gradient(to bottom,#fff0f5,#e6f7ff);
+background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Ctext x='20' y='60' font-size='60'%3E🐻%3C/text%3E%3Ctext x='150' y='150' font-size='60'%3E🐰%3C/text%3E%3Ctext x='80' y='250' font-size='60'%3E🐼%3C/text%3E%3Ctext x='200' y='80' font-size='60'%3E🦁%3C/text%3E%3Ctext x='10' y='200' font-size='60'%3E🐶%3C/text%3E%3C/svg%3E");
+background-repeat:repeat}
+
+.app{max-width:420px;margin:auto;background:#ffffffdd;min-height:100vh;border-radius:20px;overflow:hidden}
+header{background:#ff80ab;padding:12px;color:#fff;display:flex;justify-content:space-between;align-items:center}
+.cart-btn,.profile-btn{background:#fff;color:#333;padding:6px 10px;border-radius:20px;cursor:pointer;margin-left:5px}
+.container{padding:12px}
+.card{background:#fff;border-radius:15px;margin-bottom:12px;padding:12px;box-shadow:0 4px 12px rgba(0,0,0,.1);position:relative}
+
+button{margin:4px;padding:8px;border:none;border-radius:10px;cursor:pointer;position:relative;overflow:hidden}
+
+.add-btn{background:#4caf50;color:#fff;transition:.2s}
+.add-btn:hover{transform:scale(1.1)}
+.add-btn:active{transform:scale(0.9)}
+.sample-btn{background:#ff9800;color:#fff;transition:transform 0.2s}
+.sample-btn:hover{transform:scale(1.1)}
+.sample-btn:active{transform:scale(0.9)}
+.info-btn{background:#03a9f4;color:#fff;transition:transform 0.2s}
+.info-btn:hover{transform:scale(1.1)}
+.info-btn:active{transform:scale(0.9)}
+.info-box{display:none;background:#e3f2fd;padding:6px;border-radius:8px}
+
+.cart-drawer{position:fixed;right:-100%;top:0;width:80%;height:100%;background:#fff;padding:15px;transition:.4s;overflow:auto}
+.cart-drawer.open{right:0}
+.back-btn{background:#ff4081;color:#fff;width:100%;padding:10px;margin-bottom:10px;border-radius:10px}
+
+.profile-page{position:fixed;left:0;top:0;width:100%;height:100%;background:#fff;padding:20px;transform:translateX(100%);transition:.4s;z-index:999}
+.profile-page.open{transform:translateX(0)}
+
+.login{padding:20px}
+.login input{width:100%;padding:10px;margin:8px 0;border-radius:10px;border:1px solid #ccc}
+</style>
+</head>
+<body>
+
+<audio id="addSound" src="https://www.soundjay.com/buttons/sounds/button-16.mp3"></audio>
+<audio id="sampleSound" src="https://www.soundjay.com/buttons/sounds/button-09.mp3"></audio>
+
+<div class="app">
+<header>
+<div id="welcomeText">Mom's Luv Baby Food</div>
+<div>
+<span class="cart-btn" onclick="toggleCart()">🛒 (<span id="cartCount">0</span>)</span>
+<span class="profile-btn" onclick="openProfile()">👤</span>
+</div>
+</header>
+
+<div id="loginBox" class="login">
+<h2>Login</h2>
+<input id="name" placeholder="Name">
+<input id="password" type="password" placeholder="Password">
+<button onclick="signup()">Signup</button>
+<button onclick="login()">Login</button>
+</div>
+
+<div id="productsSection" class="container" style="display:none"></div>
+</div>
+
+<div id="cartDrawer" class="cart-drawer"></div>
+
+<div id="profilePage" class="profile-page">
+<button class="back-btn" onclick="closeProfile()">⬅ Back</button>
+<h2>Profile</h2>
+<p id="profileName"></p>
+<button onclick="logout()">Logout</button>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded",function(){
+
+const nameInput=document.getElementById("name");
+const passwordInput=document.getElementById("password");
+const loginBox=document.getElementById("loginBox");
+const productsSection=document.getElementById("productsSection");
+const welcomeText=document.getElementById("welcomeText");
+const cartDrawer=document.getElementById("cartDrawer");
+const profileName=document.getElementById("profileName");
+
+const products=[
+{name:"Ragi Mix",price:200,old:240,stock:7},
+{name:"Wheat Khichdi",price:120,old:150,stock:8},
+{name:"Khichadi Mix",price:165,old:180,stock:6},
+{name:"All Nutri",price:176,old:210,stock:9},
+{name:"Jawar Khichdi",price:197,old:230,stock:7},
+{name:"Multigrain and Nuts",price:285,old:320,stock:6}
+];
+
+let cart={};
+
+function getUsers(){return JSON.parse(localStorage.getItem("users")||"[]")}
+function saveUsers(u){localStorage.setItem("users",JSON.stringify(u))}
+function currentUser(){return localStorage.getItem("currentUser")}
+
+window.signup=function(){
+let n=nameInput.value.trim();
+let p=passwordInput.value.trim();
+if(!n||!p)return alert("Enter details");
+let u=getUsers();
+if(u.find(x=>x.name===n))return alert("User exists");
+u.push({name:n,pass:p});
+saveUsers(u);
+localStorage.setItem("currentUser",n);
+showApp();
+}
+
+window.login=function(){
+let n=nameInput.value.trim();
+let p=passwordInput.value.trim();
+let u=getUsers().find(x=>x.name===n && x.pass===p);
+if(!u)return alert("Invalid login");
+localStorage.setItem("currentUser",n);
+showApp();
+}
+
+window.logout=function(){localStorage.removeItem("currentUser");location.reload();}
+
+function showApp(){
+let user=currentUser();
+if(user){
+loginBox.style.display="none";
+productsSection.style.display="block";
+welcomeText.innerText="Welcome, "+user;
+renderProducts();
+}else{
+loginBox.style.display="block";
+productsSection.style.display="none";
+}
+}
+
+window.openProfile=function(){
+let user=currentUser();
+if(!user)return alert("Login first");
+profileName.innerText="Name: "+user;
+document.getElementById("profilePage").classList.add("open");
+}
+
+window.closeProfile=function(){document.getElementById("profilePage").classList.remove("open")}
+
+function renderProducts(){
+let html="";
+products.forEach((p,i)=>{
+let discount = Math.round((1 - (p.price/p.old)) * 100);
+let out = p.stock<=0;
+html+=`<div class='card'>
+
+<div style='position:absolute;top:10px;right:10px;background:#ffb6c1;color:#333;padding:4px 8px;border-radius:20px;font-size:12px'>${discount}% OFF</div>
+
+<div style='position:absolute;top:10px;left:10px;background:#c8e6c9;color:#2e7d32;padding:4px 8px;border-radius:20px;font-size:12px'>Best for Babies 👶</div>
+
+<div style='position:absolute;bottom:40px;right:10px;background:#e1f5fe;color:#0277bd;padding:4px 8px;border-radius:20px;font-size:11px'>High Protein 💪</div>
+
+<div style='position:absolute;bottom:10px;right:10px;background:#fff3e0;color:#ef6c00;padding:4px 8px;border-radius:20px;font-size:11px'>Doctor Recommended 🩺</div>
+
+<h3>${p.name}</h3>
+<p><del>₹${p.old}</del> <b>₹${p.price}</b></p>
+${out?"<p style='color:#d32f2f;font-size:12px;font-weight:bold'>Out of Stock</p>":`<p style='color:#d32f2f;font-size:12px;font-weight:bold'>Only ${p.stock} left!</p>`}
+
+<button class='add-btn' ${out?"disabled style='opacity:0.5;cursor:not-allowed'":""} onclick="addToCart(event,'${p.name}')">Add</button>
+<button class='sample-btn' ${out?"disabled style='opacity:0.5;cursor:not-allowed'":""} onclick="addSample(event,'${p.name}')">Try Sample</button>
+<button class='info-btn' onclick="toggleInfo(${i})">Extra Info</button>
+
+<div class='info-box' id='info-${i}'>High Protein<br>High Carbohydrate<br>Low Fat</div>
+
+</div>`;
+});
+productsSection.innerHTML=html;
+}
+
+window.toggleInfo=function(i){
+let el=document.getElementById("info-"+i);
+el.style.display=el.style.display==="block"?"none":"block";
+}
+
+window.addToCart=function(e,name){
+let p=products.find(x=>x.name===name);
+if(!p || p.stock<=0) return;
+p.stock--; // reduce stock
+cart[name]=(cart[name]||0)+1;
+updateCart();
+renderProducts();
+}
+
+window.addSample=function(e,name){
+let p=products.find(x=>x.name===name);
+if(!p || p.stock<=0) return;
+p.stock--; // reduce stock for sample as well
+let sampleName=name+" (Sample)";
+cart[sampleName]=(cart[sampleName]||0)+1;
+updateCart();
+renderProducts();
+}
+
+function showOrderPlaced(){
+let div=document.createElement('div');
+div.innerHTML=`<div style='position:fixed;top:0;left:0;width:100%;height:100%;background:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:1000'>
+<h1>🎉 Order Placed!</h1>
+<p>Your order was successful</p>
+<button onclick='location.reload()'>Back to Home</button>
+</div>`;
+document.body.appendChild(div);
+}
+
+function updateCart(){
+let html="<button class='back-btn' onclick='toggleCart()'>⬅ Back</button><h2>Cart</h2>";
+let total=0,count=0;
+for(let k in cart){
+let isSample=k.includes("(Sample)");
+let baseName=k.replace(" (Sample)","");
+let p=products.find(x=>x.name===baseName);
+let price=isSample?25:p.price;
+let line=price*cart[k];
+total+=line;count+=cart[k];
+html+=`${k} x ${cart[k]} = ₹${line}
+<button onclick="removeOne('${k}')">➖</button>
+<button onclick="removeAll('${k}')">❌</button><br>`;
+}
+if(count===0)html+="<p>Empty</p>";
+html+=`<hr><p>Total: ₹${total}</p>`;
+if(count>0){html+="<button onclick='checkout()'>Checkout</button>";}
+cartDrawer.innerHTML=html;
+document.getElementById("cartCount").innerText=count;
+}
+
+window.removeOne=function(name){
+if(cart[name]){
+  // restore stock
+  let baseName=name.replace(" (Sample)","");
+  let p=products.find(x=>x.name===baseName);
+  if(p) p.stock++;
+
+  cart[name]--;
+  if(cart[name]<=0) delete cart[name];
+  updateCart();
+  renderProducts();
+}
+}
+window.removeAll=function(name){
+// restore full quantity stock
+let qty=cart[name]||0;
+let baseName=name.replace(" (Sample)","");
+let p=products.find(x=>x.name===baseName);
+if(p) p.stock+=qty;
+
+delete cart[name];
+updateCart();
+renderProducts();
+}
+window.checkout=function(){cart={};updateCart();showOrderPlaced();}
+
+window.toggleCart=function(){cartDrawer.classList.toggle("open");updateCart();}
+
+showApp();
+});
+</script>
+</body>
+</html>
